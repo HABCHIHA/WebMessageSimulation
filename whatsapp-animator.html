@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WA Studio — Animateur de conversations</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e10;
+    --bg2: #161618;
+    --bg3: #1e1e22;
+    --bg4: #26262c;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f2;
+    --text2: #a0a0aa;
+    --text3: #606068;
+    --accent: #25d366;
+    --accent2: #1ab755;
+    --accent-dim: rgba(37,211,102,0.12);
+    --accent-glow: rgba(37,211,102,0.25);
+    --wa-recv: #1f2c34;
+    --wa-sent: #005c4b;
+    --wa-bg: #0b141a;
+    --wa-header: #1f2c34;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-xl: 20px;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+    --shadow: 0 4px 32px rgba(0,0,0,0.5);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    height: 60px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(14,14,16,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+  .logo-icon {
+    width: 30px;
+    height: 30px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .logo-icon svg { width: 16px; height: 16px; fill: #000; }
+  .header-badge {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--accent);
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-glow);
+    padding: 3px 10px;
+    border-radius: 100px;
+    letter-spacing: 0.5px;
+  }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* ── Layout ── */
+  .app {
+    display: grid;
+    grid-template-columns: 320px 1fr 360px;
+    flex: 1;
+    overflow: hidden;
+    height: calc(100vh - 60px);
+  }
+
+  /* ── Panels ── */
+  .panel {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel:last-child { border-right: none; }
+  .panel-header {
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .panel-title { font-size: 12px; font-weight: 500; color: var(--text3); letter-spacing: 0.8px; text-transform: uppercase; font-family: var(--mono); }
+  .panel-body { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 4px; }
+
+  /* ── Form elements ── */
+  label { font-size: 11px; color: var(--text3); letter-spacing: 0.5px; text-transform: uppercase; font-family: var(--mono); display: block; margin-bottom: 5px; }
+  input[type=text], input[type=url], textarea, select {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    font-size: 13px;
+    font-family: var(--font);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type=text]:focus, input[type=url]:focus, textarea:focus, select:focus { border-color: var(--accent-glow); }
+  select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23606068'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 8px; padding-right: 28px; cursor: pointer; }
+  textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+  select option { background: var(--bg3); }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* ── Buttons ── */
+  button {
+    font-family: var(--font);
+    font-size: 13px;
+    cursor: pointer;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 9px 16px;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    width: 100%;
+  }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-ghost {
+    background: var(--bg3);
+    color: var(--text2);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--bg4); border-color: var(--border2); }
+  .btn-danger { background: transparent; color: #e74c3c; border: none; padding: 4px 8px; font-size: 11px; border-radius: 4px; }
+  .btn-danger:hover { background: rgba(231,76,60,0.1); }
+  .btn-icon { background: var(--bg3); border: 1px solid var(--border); color: var(--text2); padding: 7px 12px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 6px; }
+  .btn-icon:hover { background: var(--bg4); border-color: var(--border2); }
+
+  /* ── Message list ── */
+  .msg-queue { display: flex; flex-direction: column; gap: 4px; }
+  .msg-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    transition: border-color 0.15s;
+  }
+  .msg-item:hover { border-color: var(--border2); }
+  .msg-badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 100px;
+    font-family: var(--mono);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge-recv { background: rgba(31,44,52,0.8); color: #8696a0; border: 1px solid rgba(134,150,160,0.2); }
+  .badge-sent { background: rgba(0,92,75,0.4); color: #25d366; border: 1px solid rgba(37,211,102,0.2); }
+  .badge-img { background: rgba(100,100,200,0.15); color: #a0a0f0; border: 1px solid rgba(100,100,200,0.2); }
+  .msg-preview { font-size: 12px; color: var(--text2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msg-drag { color: var(--text3); cursor: grab; font-size: 14px; }
+
+  /* ── Divider ── */
+  .divider { height: 1px; background: var(--border); margin: 2px 0; flex-shrink: 0; }
+
+  /* ── Phone preview ── */
+  .preview-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 32px 24px;
+    background: radial-gradient(ellipse at 50% 30%, rgba(37,211,102,0.04) 0%, transparent 70%);
+    overflow-y: auto;
+  }
+
+  .phone-wrap {
+    position: relative;
+  }
+  .phone-notch {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80px;
+    height: 6px;
+    background: var(--bg);
+    border-radius: 3px;
+    z-index: 10;
+  }
+  .phone-frame {
+    width: 300px;
+    border-radius: 36px;
+    overflow: hidden;
+    border: 2px solid var(--bg4);
+    box-shadow: 0 0 0 1px var(--border), var(--shadow), 0 0 80px rgba(37,211,102,0.08);
+    background: var(--wa-bg);
+    position: relative;
+  }
+
+  .wa-header {
+    background: var(--wa-header);
+    padding: 14px 14px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .wa-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: #3b4a54;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; color: #aaa;
+    flex-shrink: 0; overflow: hidden;
+  }
+  .wa-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .wa-contact-name { color: #e9edef; font-size: 14px; font-weight: 500; line-height: 1.2; }
+  .wa-status { color: #8696a0; font-size: 11px; }
+  .wa-dots { margin-left: auto; color: #8696a0; font-size: 18px; letter-spacing: 1px; cursor: default; }
+
+  .wa-body {
+    min-height: 380px;
+    max-height: 480px;
+    overflow-y: auto;
+    padding: 10px 10px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: var(--wa-bg);
+    background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext y='50' font-size='40' opacity='0.03'%3E💬%3C/text%3E%3C/svg%3E");
+  }
+
+  .bubble {
+    max-width: 76%;
+    padding: 6px 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.4;
+    position: relative;
+    word-break: break-word;
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .bubble.show { opacity: 1; transform: translateY(0) scale(1); }
+  .bubble.received {
+    background: var(--wa-recv);
+    color: #e9edef;
+    align-self: flex-start;
+    border-top-left-radius: 2px;
+  }
+  .bubble.sent {
+    background: var(--wa-sent);
+    color: #e9edef;
+    align-self: flex-end;
+    border-top-right-radius: 2px;
+  }
+  .bubble .time { position: absolute; bottom: 3px; right: 8px; font-size: 9.5px; color: rgba(255,255,255,0.4); white-space: nowrap; }
+  .bubble.sent .time { color: #53bdeb; }
+  .bubble img { max-width: 100%; border-radius: 6px; display: block; margin-bottom: 4px; }
+  .bubble .caption { margin-top: 2px; }
+
+  .typing-bubble {
+    background: var(--wa-recv);
+    padding: 10px 14px 10px;
+    border-radius: 8px;
+    border-top-left-radius: 2px;
+    align-self: flex-start;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s, transform 0.2s;
+    display: flex; gap: 4px; align-items: center;
+  }
+  .typing-bubble.show { opacity: 1; transform: translateY(0); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #8696a0; animation: blink 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100% { opacity: 0.3; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+
+  .wa-date-chip {
+    align-self: center;
+    font-size: 11px;
+    color: #e9edef;
+    background: rgba(31,44,52,0.7);
+    padding: 4px 12px;
+    border-radius: 100px;
+    margin: 4px 0;
+  }
+
+  .wa-input-bar {
+    background: var(--wa-header);
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .wa-input-fake { flex: 1; background: #2a3942; border-radius: 24px; padding: 7px 14px; font-size: 13px; color: #8696a0; }
+  .wa-mic { color: #8696a0; font-size: 18px; }
+
+  /* ── Controls panel ── */
+  .playback-bar {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex-shrink: 0;
+    background: var(--bg2);
+  }
+  .speed-row { display: flex; align-items: center; gap: 10px; }
+  .speed-label { font-size: 11px; color: var(--text3); font-family: var(--mono); white-space: nowrap; }
+  .speed-val { font-size: 11px; color: var(--accent); font-family: var(--mono); min-width: 28px; text-align: right; }
+  input[type=range] {
+    flex: 1;
+    appearance: none;
+    height: 3px;
+    background: var(--bg4);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+  .play-btns { display: flex; gap: 8px; }
+  .play-btns .btn-primary { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .progress-bar { height: 2px; background: var(--bg4); border-radius: 1px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 1px; width: 0%; transition: width 0.3s; }
+
+  /* ── Section separator ── */
+  .section-sep {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-family: var(--mono);
+    padding: 2px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .section-sep::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── Tips ── */
+  .tip {
+    font-size: 11px;
+    color: var(--text3);
+    line-height: 1.6;
+    padding: 8px 10px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .tip span { color: var(--accent); }
+
+  /* ── Empty state ── */
+  .empty-state {
+    text-align: center;
+    padding: 24px 16px;
+    color: var(--text3);
+    font-size: 12px;
+    line-height: 1.7;
+  }
+  .empty-icon { font-size: 28px; margin-bottom: 8px; opacity: 0.4; }
+
+  /* ── Media preview ── */
+  #mediaPreview {
+    width: 100%;
+    max-height: 100px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    display: none;
+    margin-top: 6px;
+  }
+
+  /* ── Status dot ── */
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    display: inline-block;
+    margin-right: 4px;
+  }
+
+  /* ── Tooltip ── */
+  [title] { cursor: help; }
+
+  /* ── Responsive hint ── */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .panel { display: none; }
+    .preview-center { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M11.999 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.985-1.407A9.945 9.945 0 0011.999 22C17.523 22 22 17.523 22 12S17.523 2 11.999 2zm0 18.18a8.154 8.154 0 01-4.156-1.132l-.298-.177-3.086.869.872-3.17-.195-.308A8.188 8.188 0 013.82 12c0-4.508 3.669-8.18 8.179-8.18 4.51 0 8.18 3.672 8.18 8.18 0 4.509-3.67 8.18-8.18 8.18z"/></svg>
+    </div>
+    WA Studio
+  </div>
+  <div class="header-badge"><span class="status-dot"></span>v1.0</div>
+  <div class="header-actions">
+    <button class="btn-icon" onclick="exportHTML()" title="Exporter en HTML">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      Exporter
+    </button>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- ── Panel 1: Configuration ── -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Configuration</span>
+    </div>
+    <div class="panel-body">
+
+      <div class="section-sep">Profil contact</div>
+      <div>
+        <label>Nom</label>
+        <input type="text" id="contactName" value="Sophie" oninput="updateContact()">
+      </div>
+      <div>
+        <label>Statut</label>
+        <input type="text" id="contactStatus" value="en ligne" oninput="updateContact()">
+      </div>
+      <div>
+        <label>Photo de profil (URL)</label>
+        <input type="url" id="avatarUrl" placeholder="https://i.pravatar.cc/150" oninput="updateAvatar()">
+        <img id="avatarPreviewImg" src="" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover;margin-top:8px;display:none;border:2px solid var(--border2);">
+      </div>
+
+      <div class="section-sep" style="margin-top:4px;">Date affichée</div>
+      <div>
+        <label>Chip de date</label>
+        <input type="text" id="dateChip" value="Aujourd'hui">
+      </div>
+
+      <div class="section-sep" style="margin-top:4px;">Nouveau message</div>
+      <div>
+        <label>Texte</label>
+        <textarea id="msgText" placeholder="Écris ton message..."></textarea>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Type</label>
+          <select id="msgType" onchange="toggleMedia()">
+            <option value="text">Texte</option>
+            <option value="image">Image</option>
+          </select>
+        </div>
+        <div>
+          <label>Côté</label>
+          <select id="msgSide">
+            <option value="received">Reçu</option>
+            <option value="sent">Envoyé</option>
+          </select>
+        </div>
+      </div>
+      <div id="mediaField" style="display:none">
+        <label>URL de l'image</label>
+        <input type="url" id="mediaUrl" placeholder="https://..." oninput="previewMedia()">
+        <img id="mediaPreview">
+      </div>
+      <div>
+        <label>Heure</label>
+        <input type="text" id="msgTime" value="14:32" style="width:90px;">
+      </div>
+      <button class="btn-primary" onclick="addMessage()">
+        + Ajouter le message
+      </button>
+
+      <div class="tip">
+        <span>Astuce :</span> Ajoute plusieurs messages puis lance l'animation pour les voir apparaître un par un.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Panel 2: Preview ── -->
+  <div class="preview-center">
+    <div class="phone-wrap">
+      <div class="phone-notch"></div>
+      <div class="phone-frame">
+        <div class="wa-header">
+          <div class="wa-avatar" id="avatarDisplay">👤</div>
+          <div class="wa-contact">
+            <div class="wa-contact-name" id="contactNameDisplay">Sophie</div>
+            <div class="wa-status" id="contactStatusDisplay">en ligne</div>
+          </div>
+          <div class="wa-dots">⋮</div>
+        </div>
+        <div class="wa-body" id="chatBody">
+          <div class="wa-date-chip" id="dateChipEl">Aujourd'hui</div>
+        </div>
+        <div class="wa-input-bar">
+          <div class="wa-input-fake">Message</div>
+          <div class="wa-mic">🎤</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="playback-bar" style="width:300px; border-radius:var(--radius); border:1px solid var(--border);">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="speed-row">
+        <span class="speed-label">Délai</span>
+        <input type="range" min="400" max="3500" step="100" value="1200" id="speedSlider" oninput="updateSpeed()">
+        <span class="speed-val" id="speedVal">1.2s</span>
+      </div>
+      <div class="play-btns">
+        <button class="btn-primary" id="playBtn" onclick="playAnimation()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+          Lancer
+        </button>
+        <button class="btn-ghost btn-icon" onclick="resetChat()" title="Réinitialiser">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.36 2.64L3 3"/><path d="M3 3v6h6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Panel 3: Queue ── -->
+  <div class="panel" style="border-right:none; border-left:1px solid var(--border);">
+    <div class="panel-header">
+      <span class="panel-title">File de messages</span>
+      <span style="font-size:11px; color:var(--text3); font-family:var(--mono);" id="countLabel">0 msg</span>
+    </div>
+    <div class="panel-body">
+      <div class="msg-queue" id="msgQueue">
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          Aucun message encore.<br>Ajoutes-en depuis le panneau gauche.
+        </div>
+      </div>
+    </div>
+
+    <div style="padding: 12px 20px; border-top: 1px solid var(--border); display:flex; flex-direction:column; gap:8px; flex-shrink:0;">
+      <button class="btn-ghost" onclick="clearAll()" style="width:100%; color:#e74c3c; border-color:rgba(231,76,60,0.2);">
+        Vider la file
+      </button>
+      <div class="tip">
+        <span>Export :</span> Utilise le bouton <b>Exporter</b> en haut pour sauvegarder la conversation en fichier HTML autonome. Capture l'animation avec OBS ou l'enregistreur d'écran de ton OS.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let messages = [];
+let animating = false;
+
+// ── Init ──
+function updateContact() {
+  document.getElementById('contactNameDisplay').textContent = document.getElementById('contactName').value || 'Contact';
+  document.getElementById('contactStatusDisplay').textContent = document.getElementById('contactStatus').value;
+  document.getElementById('dateChipEl').textContent = document.getElementById('dateChip').value;
+}
+document.getElementById('dateChip').oninput = updateContact;
+
+function updateAvatar() {
+  const url = document.getElementById('avatarUrl').value.trim();
+  const disp = document.getElementById('avatarDisplay');
+  const prev = document.getElementById('avatarPreviewImg');
+  if (url) {
+    disp.innerHTML = `<img src="${url}" onerror="this.parentElement.innerHTML='👤'">`;
+    prev.src = url; prev.style.display = 'block';
+  } else {
+    disp.innerHTML = '👤'; prev.style.display = 'none';
+  }
+}
+
+function toggleMedia() {
+  document.getElementById('mediaField').style.display =
+    document.getElementById('msgType').value === 'image' ? 'block' : 'none';
+}
+
+function previewMedia() {
+  const url = document.getElementById('mediaUrl').value.trim();
+  const img = document.getElementById('mediaPreview');
+  if (url) { img.src = url; img.style.display = 'block'; }
+  else { img.style.display = 'none'; }
+}
+
+function updateSpeed() {
+  const v = document.getElementById('speedSlider').value;
+  document.getElementById('speedVal').textContent = (v/1000).toFixed(1) + 's';
+}
+
+// ── Add message ──
+function addMessage() {
+  const text = document.getElementById('msgText').value.trim();
+  const type = document.getElementById('msgType').value;
+  const side = document.getElementById('msgSide').value;
+  const time = document.getElementById('msgTime').value || '00:00';
+  const mediaUrl = document.getElementById('mediaUrl').value.trim();
+  if (!text && type === 'text') return shake();
+  messages.push({ text, type, side, time, mediaUrl });
+  renderQueue();
+  document.getElementById('msgText').value = '';
+  document.getElementById('mediaUrl').value = '';
+  document.getElementById('mediaPreview').style.display = 'none';
+}
+
+function shake() {
+  const el = document.getElementById('msgText');
+  el.style.borderColor = '#e74c3c';
+  setTimeout(() => el.style.borderColor = '', 600);
+}
+
+// ── Queue render ──
+function renderQueue() {
+  const q = document.getElementById('msgQueue');
+  document.getElementById('countLabel').textContent = messages.length + ' msg';
+  if (!messages.length) {
+    q.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div>Aucun message encore.<br>Ajoutes-en depuis le panneau gauche.</div>`;
+    return;
+  }
+  q.innerHTML = messages.map((m, i) => `
+    <div class="msg-item">
+      <span class="msg-drag">⠿</span>
+      <span class="msg-badge ${m.side === 'sent' ? 'badge-sent' : 'badge-recv'}">${m.side === 'sent' ? '↗ envoyé' : '↙ reçu'}</span>
+      ${m.type === 'image' ? '<span class="msg-badge badge-img">🖼</span>' : ''}
+      <span class="msg-preview">${m.type === 'image' && !m.text ? '[image]' : m.text}</span>
+      <button class="btn-danger" onclick="removeMsg(${i})">✕</button>
+    </div>`).join('');
+}
+
+function removeMsg(i) {
+  messages.splice(i, 1);
+  renderQueue();
+}
+
+function clearAll() {
+  if (!messages.length) return;
+  if (confirm('Vider toute la file ?')) { messages = []; renderQueue(); resetChat(); }
+}
+
+// ── Animation ──
+async function playAnimation() {
+  if (animating) return;
+  animating = true;
+  resetChat();
+  const delay = parseInt(document.getElementById('speedSlider').value);
+  const btn = document.getElementById('playBtn');
+  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> En cours...';
+  btn.disabled = true;
+  const fill = document.getElementById('progressFill');
+
+  for (let i = 0; i < messages.length; i++) {
+    fill.style.width = ((i / messages.length) * 100) + '%';
+    await sleep(delay * 0.4);
+    showTyping();
+    await sleep(delay * 0.6);
+    hideTyping();
+    showBubble(messages[i]);
+  }
+  fill.style.width = '100%';
+  await sleep(300);
+  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg> Rejouer';
+  btn.disabled = false;
+  animating = false;
+}
+
+let typingEl = null;
+function showTyping() {
+  const body = document.getElementById('chatBody');
+  typingEl = document.createElement('div');
+  typingEl.className = 'typing-bubble';
+  typingEl.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  body.appendChild(typingEl);
+  requestAnimationFrame(() => typingEl.classList.add('show'));
+  body.scrollTop = body.scrollHeight;
+}
+function hideTyping() {
+  if (typingEl) { typingEl.remove(); typingEl = null; }
+}
+
+function showBubble(msg) {
+  const body = document.getElementById('chatBody');
+  const b = document.createElement('div');
+  b.className = 'bubble ' + msg.side;
+  let html = '';
+  if (msg.type === 'image' && msg.mediaUrl) html += `<img src="${msg.mediaUrl}" alt="media">`;
+  if (msg.text) html += `<span class="caption">${msg.text}</span>`;
+  html += `<span class="time">${msg.time}${msg.side === 'sent' ? ' ✓✓' : ''}</span>`;
+  b.innerHTML = html;
+  body.appendChild(b);
+  requestAnimationFrame(() => b.classList.add('show'));
+  body.scrollTop = body.scrollHeight;
+}
+
+function resetChat() {
+  const body = document.getElementById('chatBody');
+  const date = document.getElementById('dateChip').value;
+  body.innerHTML = `<div class="wa-date-chip">${date}</div>`;
+  document.getElementById('progressFill').style.width = '0%';
+  const btn = document.getElementById('playBtn');
+  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg> Lancer';
+  btn.disabled = false;
+  animating = false;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── Export ──
+function exportHTML() {
+  const name = document.getElementById('contactName').value;
+  const status = document.getElementById('contactStatus').value;
+  const avatar = document.getElementById('avatarUrl').value;
+  const date = document.getElementById('dateChip').value;
+  const bubblesHTML = messages.map(m => {
+    let h = '';
+    if (m.type === 'image' && m.mediaUrl) h += `<img src="${m.mediaUrl}" style="max-width:100%;border-radius:6px;display:block;margin-bottom:4px;">`;
+    if (m.text) h += `<span>${m.text}</span>`;
+    h += `<span style="font-size:9.5px;color:${m.side==='sent'?'#53bdeb':'rgba(255,255,255,0.4)'};position:absolute;bottom:3px;right:8px">${m.time}${m.side==='sent'?' ✓✓':''}</span>`;
+    return `<div class="${m.side}" style="max-width:76%;padding:6px 10px 18px;border-radius:8px;font-size:13px;position:relative;word-break:break-word;background:${m.side==='sent'?'#005c4b':'#1f2c34'};color:#e9edef;align-self:${m.side==='sent'?'flex-end':'flex-start'};border-top-${m.side==='sent'?'right':'left'}-radius:2px;">${h}</div>`;
+  }).join('\n');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Conversation — ${name}</title>
+<style>*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}body{background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh}.phone{width:300px;border-radius:36px;overflow:hidden;border:2px solid #333;background:#0b141a}.wa-h{background:#1f2c34;padding:14px;display:flex;align-items:center;gap:10px}.av{width:36px;height:36px;border-radius:50%;background:#3b4a54;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:15px;color:#aaa}.av img{width:100%;height:100%;object-fit:cover}.nm{color:#e9edef;font-size:14px;font-weight:500}.st{color:#8696a0;font-size:11px}.body{background:#0b141a;padding:10px;display:flex;flex-direction:column;gap:3px;min-height:400px}.date{align-self:center;font-size:11px;color:#e9edef;background:rgba(31,44,52,.7);padding:4px 12px;border-radius:100px;margin:4px 0}.wa-in{background:#1f2c34;padding:8px 12px;display:flex;align-items:center;gap:10px}.fake{flex:1;background:#2a3942;border-radius:24px;padding:7px 14px;font-size:13px;color:#8696a0}</style></head>
+<body><div class="phone"><div class="wa-h"><div class="av">${avatar?`<img src="${avatar}">`:'👤'}</div><div><div class="nm">${name}</div><div class="st">${status}</div></div></div>
+<div class="body"><div class="date">${date}</div>${bubblesHTML}</div>
+<div class="wa-in"><div class="fake">Message</div></div></div></body></html>`;
+
+  const a = document.createElement('a');
+  a.href = 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+  a.download = 'conversation-' + name.toLowerCase() + '.html';
+  a.click();
+}
+</script>
+</body>
+</html>
